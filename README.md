@@ -389,8 +389,8 @@ Sem uv: `pip install -r requirements.txt` e os mesmos comandos sem o prefixo `uv
 Observações:
 
 - O `bank-full.csv` já está em `data/raw/`, então não é preciso internet.
-- Cada execução do lakehouse cria uma nova versão das tabelas Delta. Os números deste relatório vêm da execução com a gold na versão 1.
-- O treino é reproduzível: duas execuções seguidas geraram relatórios idênticos (2.5).
+- Cada execução do lakehouse cria uma nova versão das tabelas Delta. Os números deste relatório vêm da execução com a gold na versão 1 (a carga foi feita duas vezes). Num clone novo, a primeira carga gera a versão 0: o número muda em `reports/lakehouse.md`, no `metadata.json` e no `/health`, mas os dados são os mesmos.
+- O treino é reproduzível: duas execuções seguidas geraram relatórios idênticos (2.5), e num clone limpo do repositório as métricas, as figuras e o arquivo do modelo saíram idênticos aos versionados.
 - O treino leva alguns minutos; a Random Forest é a parte mais lenta.
 
 ---
