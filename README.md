@@ -1,6 +1,6 @@
 # Propensão de adesão a depósito a prazo – N3 Modelo Preditivo
 
-Estudante(s): `<preencher>` · Análise Preditiva · Bacharelado em Engenharia de Software · Prof. Luiz C. Camargo, PhD · 27/11/2026
+Estudante(s): `João Pedro Medeiros Izidoro` · Análise Preditiva · Bacharelado em Engenharia de Software · Prof. Luiz C. Camargo, PhD · 27/11/2026
 
 > **Sem N1 e N2.** Não fizemos as avaliações N1 e N2. O domínio de problema (seção 1) e o Data Lakehouse (seção 2.1) foram definidos neste próprio trabalho, como parte da N3.
 
