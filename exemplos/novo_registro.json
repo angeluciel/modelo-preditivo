@@ -1,0 +1,17 @@
+{
+  "idade": 35,
+  "profissao": "management",
+  "estado_civil": "married",
+  "escolaridade": "tertiary",
+  "inadimplente": "no",
+  "saldo_medio_anual": 1500,
+  "financiamento_imobiliario": "yes",
+  "emprestimo_pessoal": "no",
+  "tipo_contato": "cellular",
+  "dia_contato": 15,
+  "mes_contato": "may",
+  "contatos_campanha": 1,
+  "dias_desde_contato_anterior": -1,
+  "contatos_anteriores": 0,
+  "resultado_campanha_anterior": "unknown"
+}
