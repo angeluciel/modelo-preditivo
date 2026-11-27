@@ -1,6 +1,6 @@
 {
   "model_name": "HistGradientBoosting",
-  "created_at": "2026-11-27T16:14:15",
+  "created_at": "2026-11-27T16:36:48",
   "python_version": "3.12.13",
   "sklearn_version": "1.9.1",
   "gold_table": "lakehouse/gold/contatos_campanha",
@@ -42,9 +42,9 @@
   },
   "random_state": 42,
   "test_metrics": {
-    "Recall": 0.6370510396975425,
-    "F1": 0.4667590027700831,
-    "PR-AUC": 0.4748374051401407
+    "Recall": 0.6266540642722117,
+    "F1": 0.45803108808290155,
+    "PR-AUC": 0.4668639269578197
   },
-  "sha256": "b3a30d35836ded22f596938f5e1cbb9c083cd955e82e2bfdbe3f1c6f74886b0f"
+  "sha256": "24cb214a120b831a11f36f347261fa2eb7f20271b00e3157ca6d1e8025ac396f"
 }

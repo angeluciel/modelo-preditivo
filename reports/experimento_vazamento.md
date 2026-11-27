@@ -2,5 +2,5 @@
 
 |                         |   Recall |    F1 |   PR-AUC |
 |:------------------------|---------:|------:|---------:|
-| sem duração (correto)   |    0.637 | 0.467 |    0.475 |
-| com duração (vazamento) |    0.893 | 0.596 |    0.641 |
+| sem duração (correto)   |    0.627 | 0.458 |    0.467 |
+| com duração (vazamento) |    0.884 | 0.595 |    0.65  |

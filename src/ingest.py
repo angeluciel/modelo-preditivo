@@ -13,7 +13,10 @@ from src.config import (
 def load_data() -> tuple[pd.DataFrame, int]:
     """Lê a tabela gold do lakehouse e devolve os dados e a versão Delta lida."""
     table = DeltaTable(GOLD_TABLE)
-    return table.to_pandas(engine="datafusion"), table.version()
+    df = table.to_pandas(engine="datafusion")
+    # A leitura do Delta não garante a ordem das linhas; ordenar deixa o split reprodutível.
+    df = df.sort_values(list(df.columns), kind="stable").reset_index(drop=True)
+    return df, table.version()
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
