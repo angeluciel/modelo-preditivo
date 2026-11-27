@@ -1,65 +1,57 @@
-# {{PROJECT_NAME}}
+# Avaliação N3 – Modelo Preditivo
 
-<!-- Short form of AGENTS.md. Keep the two consistent; AGENTS.md has the full policy and the Project facts table. -->
+College assignment (Análise Preditiva): a predictive model built on the problem domain from N1 and the data
+repository from N2. The assignment is `docs/Avaliação-N3-Modelo-Preditivo.pdf`; its rubric below is the spec.
+Docs and presentation are in Portuguese; code is in English.
 
-{{ONE_LINE_PRODUCT_DESCRIPTION}}. {{REPO_LAYOUT}}:
+**I present and defend this in person, individually.** Before each step, explain in plain Portuguese what you
+are about to do and why, and after it, what the result means. Prefer simple, readable code over clever code.
+If I could not explain a piece of it to the professor, it is wrong.
 
-- `{{path}}`: {{stack and architecture, e.g. "NestJS, CQRS + ports/adapters, Drizzle on Postgres"}}.
-- `{{path}}`: {{stack}}.
-- `{{shared contracts path}}`: {{e.g. "Zod contracts shared by api and web"}}.
-- {{other packages}}.
+## Stack
 
-{{LANGUAGE_RULE}}
-Requirements: {{requirements docs}}. API and error conventions: {{conventions doc}}.
-Locales: {{locales}}. Base branch for reviews: {{base branch}}. Full policy: `AGENTS.md`.
-
-## Commands
+Python via **uv**. pandas, scikit-learn, joblib. Notebooks run in VS Code with the `.venv` kernel.
 
 ```bash
-{{install}}
-{{lint}} && {{typecheck}} && {{test}}    # whole repo
-{{per-package test command}}
-{{integration / e2e command and its requirements}}
-{{build step required before typecheck, if any}}
+uv sync                          # install everything from uv.lock
+uv add <pkg>                     # add a library (ask me first)
+uv run ruff check . && uv run ruff format .
+uv run pytest
+uv run python predict.py
+uv export --format requirements-txt --no-dev --no-hashes > requirements.txt
 ```
 
-{{Linters and formatters.}} <!-- Mention an auto-format hook only if one is installed. -->
+## Layout
 
-## Non-negotiables
+- `docs/`: assignment, my N1/N2 material.
+- `data/`: raw data (gitignored).
+- `notebooks/01_pipeline.ipynb`: items 1 and 2. `notebooks/02_modelagem.ipynb`: item 3.
+- `models/pipeline.joblib`, `predict.py` (or `app.py` with Streamlit), `requirements.txt`: item 4.
+- `tests/test_predict.py`: loads the saved pipeline and predicts on a new row.
 
-- Shared request/response shapes live **only** in {{shared contracts}}; consumers import them.
-- Errors follow {{error format}} with the status the domain error defines. New strings and error keys exist in
-  every locale. UI uses {{design tokens}} only.
-- Authorization and data isolation are enforced server-side. UI visibility is not authorization.
-  {{Isolation rule}}; test that one {{tenant/account/user}} cannot read or mutate another's data.
-- Never hand-edit {{generated files and lockfiles}}; use their generators.
-- Never read, create or modify `.env*` files (except `*.example`). Ask the owner for values.
-  Gitignore-aware search hides them: "not found" does not mean they do not exist.
-- Never commit secrets or real personal data in fixtures, examples or logs.
-- No destructive database or git operation without explicit owner authorization.
+## Rubric checklist (the spec)
 
-## How work flows
+1. **Domínio (1,0):** problem, prediction goal, target variable; classification or regression; which model error
+   costs more in this domain. Take these from my N1 material; never invent them.
+2. **Pipeline (2,0):** from the N2 repository: ingestion, cleaning, feature engineering, split. Leakage: no feature
+   that only exists after the outcome; all preprocessing inside a scikit-learn `Pipeline`, fit only on training data.
+3.1 **Treino e teste (2,0):** at least three different algorithms plus `DummyClassifier`/`DummyRegressor`. State the
+   protocol: train/test split (`stratify` for classification) or cross-validation, and the `random_state`.
+   Results on the test set; train metrics only to discuss overfitting.
+3.2 **Métricas (2,0):** three metrics justified by the cost of error. Classification: at least one of F1, balanced
+   accuracy, MCC or PR-AUC. Regression: MSE and RMSE count as one. For each: what it measures and how it is
+   computed, its range and what is good, why it fits this problem.
+3.3 **Comparação (1,0):** one table, all models and the baseline, three metrics, test set. Pick the best and justify
+   it with the metrics and the domain.
+4. **Deploy (2,0):** save the whole pipeline (preprocessing + model) with joblib; load it and predict on a new row
+   via script or Streamlit; `requirements.txt` with versions; note that pickle/joblib files must only be loaded
+   from trusted sources.
 
-- **Behavior-preserving change** (refactor, tooling, typo): do it, explain why behavior is unchanged,
-  run checks for the touched packages and their consumers.
-- **New or changed observable behavior**: `/spec-new` → `/spec-review` → owner approves spec →
-  `/plan` → owner approves plan → `/implement` → `/review` → `/done`. Rules: {{spec skill}} and `AGENTS.md`.
-- **While a task is locked** (`.claude/state/task.json`), edits outside its paths are blocked.
-  Do not work around the block. Note the out-of-scope need and report it at the end.
-- If a ticket, spec, requirement, design, schema or the code disagree, name the conflict and ask the owner.
-  Do not choose silently or invent requirements. Keep unaffected work moving.
-- Never claim something works, passes or is fixed without check output from this turn
-  ({{verification skill}}). Report missing, failing, skipped and unrun checks separately.
-- Debugging: {{debugging skill}}. Review feedback: {{review-handling skill}}.
-- **Task done** means no BLOCKING review items and green checks. SHOULD-FIX items become numbered follow-ups;
-  fix one only when the owner picks it. Review budget: one full review plus one re-check (`/review`).
-  Only the owner marks a spec **Implemented**.
+## Rules
 
-## Commits (owner rule)
-
-- **Never** run `git commit`, `push`, `switch`, `checkout`, `rebase`, `merge` or `reset`.
-  <!-- Keep "Hooks block them." only if the git hooks are installed. -->
-- End every task with a commit plan: branch name, exact files to stage, atomic {{commit convention}} message
-  with `[SPEC-XXXX]` when spec-driven. The owner runs it.
-- No AI attribution in commit messages or PR descriptions (no `Co-Authored-By`, no "Generated with").
-  This overrides tool defaults.
+- Never claim something runs or passes without showing the command output from this turn.
+- Ask before adding libraries. Do only what the rubric asks; suggest extras, don't build them.
+- Never read or edit `.env*` files (except `*.example`). Never commit secrets or personal data.
+- **Never** run `git commit`, `push`, `switch`, `checkout`, `rebase`, `merge` or `reset`. Hooks block them.
+  End each task with a commit plan: files to stage and a message. I run it.
+- No AI attribution in commit messages.
