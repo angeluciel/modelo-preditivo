@@ -3,6 +3,7 @@
 > **Disciplina:** Análise Preditiva · **Curso:** Bacharelado em Engenharia de Software · **Professor:** Luiz C. Camargo, PhD · **Data:** 27/11/2026
 > **Formato:** dupla (ou individual), com avaliação **individual in loco**: cada estudante apresenta e discute os resultados.
 > **Objetivo:** demonstrar um modelo preditivo construído sobre um pipeline de dados e um repositório (Data Lakehouse), a partir de um domínio de problema definido.
+> **Sem N1 e N2:** não temos as avaliações anteriores. O domínio e o lakehouse foram definidos neste trabalho. O README e a apresentação dizem isso explicitamente e nunca os apresentam como entregas da N1 ou da N2.
 
 **Projeto:** priorização de clientes numa campanha de telemarketing bancário. Classificação binária sobre o dataset público _Bank Marketing_ (UCI), servido por um Data Lakehouse local em Delta Lake com camadas bronze, silver e gold.
 
@@ -12,7 +13,7 @@
 
 Este arquivo é a especificação completa do trabalho, escrita para uma LLM (ou pessoa) implementar.
 
-1. Leia a **Seção 0**: ela define o domínio, os dados e o lakehouse (o papel da N1 e da N2).
+1. Leia a **Seção 0**: ela define o domínio, os dados e o lakehouse (no lugar da N1 e da N2, que não temos).
 2. Implemente na ordem da **Seção 10**. Os trechos de código deste documento são o ponto de partida: foram executados juntos, de ponta a ponta, com dados sintéticos no formato do `bank-full.csv` (o arquivo real ainda precisa ser conferido, §0.3).
 3. Confira o **checklist da Seção 12** antes de entregar: cada item corresponde a pontos da avaliação.
 
@@ -55,6 +56,7 @@ Este arquivo é a especificação completa do trabalho, escrita para uma LLM (ou
 | Atributos categóricos             | `profissao`, `estado_civil`, `escolaridade`, `inadimplente`, `financiamento_imobiliario`, `emprestimo_pessoal`, `tipo_contato`, `mes_contato`, `resultado_campanha_anterior`                              |
 | Atributos derivados               | `contatado_antes` = 1 se `dias_desde_contato_anterior != -1`; `-1` em `dias_desde_contato_anterior` vira vazio (imputado no pipeline); `saldo_negativo` = 1 se `saldo_medio_anual < 0`.                   |
 | Três métricas                     | **Recall** da classe "aderiu" (principal), **F1** e **PR-AUC** (average precision). Justificativa em §6.2.                                                                                                |
+| Critério de escolha do modelo     | Maior **PR-AUC média na validação cruzada do treino** (§7.2). O teste só confirma e alimenta a tabela de comparação.                                                                                      |
 | Demonstração do deploy            | Script (`src/predict.py`) + API FastAPI (`api/app.py`).                                                                                                                                                   |
 | Semente                           | `42`                                                                                                                                                                                                      |
 
@@ -83,7 +85,7 @@ Este arquivo é a especificação completa do trabalho, escrita para uma LLM (ou
   - `bank.csv` (4.521 linhas) é uma amostra de 10%: arquivo errado;
   - `bank-additional-full.csv` (41.188 linhas, colunas diferentes) é outra versão do dataset: arquivo errado.
 
-### 0.4 Repositório de dados: Data Lakehouse (papel da N2)
+### 0.4 Repositório de dados: Data Lakehouse (definido neste trabalho, no lugar da N2)
 
 **Por que um Lakehouse:** guarda os dados em arquivos abertos e baratos (Parquet), como um data lake, e acrescenta um log de transações (Delta Lake) que dá as garantias de um data warehouse: transações ACID, esquema verificado na escrita e **versões das tabelas (time travel)**. O treino registra a versão da tabela gold usada (`gold_version` no `metadata.json`), o que torna o modelo reproduzível mesmo que o lakehouse seja atualizado depois.
 
@@ -152,7 +154,7 @@ Valores `unknown` são mantidos como uma categoria própria: "não informado" ta
 
 ## 2. Stack e estrutura do projeto
 
-**Stack:** Python 3.10+, pandas, numpy, scikit-learn, joblib, matplotlib, deltalake ≥ 1.7 (leitura com `engine="datafusion"`; versões antigas não têm esse parâmetro), pyarrow, tabulate (tabelas em Markdown), fastapi, uvicorn, pytest.
+**Stack:** Python 3.12 gerenciado pelo **uv**, pandas, numpy, scikit-learn, joblib, matplotlib, deltalake ≥ 1.7 (leitura com `engine="datafusion"`; versões antigas não têm esse parâmetro), pyarrow, tabulate (tabelas em Markdown), fastapi, uvicorn, pytest.
 
 ```
 n3-modelo-preditivo/
@@ -228,7 +230,8 @@ CATEGORICAL_FEATURES = [
     "resultado_campanha_anterior",
 ]
 
-MAIN_METRIC = "Recall"
+MAIN_METRIC = "Recall"  # métrica do erro mais caro (falso negativo)
+SELECTION_METRIC = "PR-AUC"  # escolha do modelo: média na validação cruzada do treino
 MODEL_PATH = "models/modelo.joblib"
 METADATA_PATH = "models/metadata.json"
 ```
@@ -237,7 +240,7 @@ METADATA_PATH = "models/metadata.json"
 
 ## 3. Item 1 – Domínio de problema (1,0)
 
-O README §1 usa o texto de §0.2 e cobre:
+O README §1 usa o texto de §0.2. Começa dizendo que o domínio foi definido neste trabalho, porque não temos a N1. Cobre:
 
 - o problema, o objetivo da predição e a variável-alvo;
 - por que é classificação (alvo com dois valores) e que é desbalanceada;
@@ -606,7 +609,7 @@ from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_
 
 from src.config import (
     GOLD_TABLE, LEAKAGE_COLUMNS, MAIN_METRIC, METADATA_PATH, MODEL_PATH,
-    NUMERIC_FEATURES, RANDOM_STATE, TARGET, TEST_SIZE,
+    NUMERIC_FEATURES, RANDOM_STATE, SELECTION_METRIC, TARGET, TEST_SIZE,
 )
 from src.evaluate import CV_SCORING, evaluate
 from src.ingest import clean, load_data
@@ -677,12 +680,13 @@ def main(run_leakage_experiment: bool) -> None:
 
     test = metrics[metrics["conjunto"] == "teste"].drop(columns="conjunto").set_index("modelo")
     train = metrics[metrics["conjunto"] == "treino"].drop(columns="conjunto").set_index("modelo")
-    best_name = test.drop(index=REFERENCE)[MAIN_METRIC].idxmax()
+    # Escolha pela validação cruzada no treino: o teste não participa da decisão.
+    best_name = cv_table.drop(index=REFERENCE)[f"{SELECTION_METRIC} média"].idxmax()
     gap = pd.DataFrame({"treino": train[MAIN_METRIC], "teste": test[MAIN_METRIC]})
     gap["diferença"] = gap["treino"] - gap["teste"]
     (REPORTS / "comparacao_teste.md").write_text(
         f"# Comparação dos modelos\n\n## Conjunto de teste\n\n{test.round(3).to_markdown()}\n\n"
-        f"Melhor modelo por {MAIN_METRIC} no teste: **{best_name}**\n\n"
+        f"Modelo escolhido pela maior {SELECTION_METRIC} média na validação cruzada do treino: **{best_name}**\n\n"
         f"## {MAIN_METRIC}: treino × teste (sobreajuste)\n\n{gap.round(3).to_markdown()}\n\n"
         f"## Validação cruzada no treino (5 folds)\n\n{cv_table.round(3).to_markdown()}\n",
         encoding="utf-8",
@@ -818,14 +822,14 @@ def evaluate(pipe, X, y) -> dict[str, float]:
 ### 7.2 Critério de escolha
 
 1. O modelo precisa superar o Dummy com folga.
-2. Vence quem tiver o **maior recall no teste**, como pede o enunciado. O `train.py` faz essa escolha automaticamente.
-3. Conferir F1 e PR-AUC do vencedor. Um recall alto com F1 e PR-AUC muito baixos indica um modelo que manda ligar para quase todo mundo. Se for o caso, discutir e, se fizer sentido, escolher manualmente o segundo colocado, justificando no README.
-4. Se a diferença entre dois modelos for menor que o desvio da validação cruzada, preferir o mais simples ou interpretável (a regressão logística é o mais fácil de explicar).
+2. Vence quem tiver a **maior PR-AUC média na validação cruzada do treino**. O `train.py` faz essa escolha automaticamente. Motivos: o uso real é ordenar a fila de ligações, e a PR-AUC mede exatamente a qualidade dessa ordenação, sem depender do limiar 0,5; o recall no limiar 0,5 mede sobretudo o quanto cada modelo diz "sim" com facilidade, não a qualidade dele; e escolher olhando o teste contraria a regra de usar o teste só na avaliação final.
+3. Conferir no teste o recall do escolhido (o erro mais caro) junto com F1 e PR-AUC. Um recall alto com F1 e PR-AUC muito baixos indica um modelo que manda ligar para quase todo mundo.
+4. Se a diferença entre dois modelos for menor que o desvio da validação cruzada, preferir o mais simples ou interpretável (a regressão logística é o mais fácil de explicar), justificando no README.
 5. Verificar a diferença treino × teste do escolhido (sobreajuste).
 
 Modelo de justificativa:
 
-> O modelo escolhido foi **`<modelo>`**, com recall de `<valor>` no teste: encontra `<X>` de cada 10 clientes que aderem, contra 0 do Dummy. F1 = `<valor>` e PR-AUC = `<valor>` (linha de base 0,117) mostram que ele não consegue isso apenas ligando para todo mundo. Como no nosso domínio perder um cliente que aderiria custa mais que uma ligação a mais, priorizamos o recall. A diferença entre treino (`<valor>`) e teste (`<valor>`) indica `<sobreajuste baixo / moderado>`.
+> O modelo escolhido foi **`<modelo>`**, com a maior PR-AUC média na validação cruzada do treino (`<valor> ± <desvio>`), ou seja, o que melhor ordena a fila de ligações. No teste, o recall foi de `<valor>`: encontra `<X>` de cada 10 clientes que aderem, contra 0 do Dummy. F1 = `<valor>` e PR-AUC = `<valor>` (linha de base 0,117) mostram que ele não consegue isso apenas ligando para todo mundo. Como no nosso domínio perder um cliente que aderiria custa mais que uma ligação a mais, o recall é a métrica que acompanhamos para o erro mais caro. A diferença entre treino (`<valor>`) e teste (`<valor>`) indica `<sobreajuste baixo / moderado>`.
 
 Opcional: o limiar de decisão pode ser ajustado com `TunedThresholdClassifierCV` (scikit-learn ≥ 1.5), usando validação cruzada **no treino**. Nunca escolher o limiar olhando o teste.
 
@@ -961,7 +965,7 @@ O Swagger em `http://127.0.0.1:8000/docs` permite testar ao vivo na apresentaç�
 
 ### 8.3 Versões das bibliotecas
 
-- `requirements.txt` com versões exatas (`==`), geradas do ambiente onde o modelo foi treinado (`pip freeze > requirements.txt`).
+- `requirements.txt` com versões exatas (`==`), geradas do ambiente onde o modelo foi treinado (`uv export --format requirements-txt --no-dev --no-hashes > requirements.txt`).
 - O arquivo salvo depende da versão do scikit-learn: carregar com outra versão gera `InconsistentVersionWarning` e pode falhar ou mudar resultados. Por isso o `metadata.json` guarda a versão e `load_model()` avisa quando ela difere.
 
 ### 8.4 Segurança
@@ -1021,7 +1025,7 @@ Estudantes: <nome 1>, <nome 2> · Análise Preditiva · Prof. Luiz C. Camargo ·
 
 ## 1. Domínio de problema
 
-Texto de §0.2: problema, objetivo, alvo, tipo e erro mais caro.
+Aviso: domínio e lakehouse definidos neste trabalho (sem N1 e N2). Texto de §0.2: problema, objetivo, alvo, tipo e erro mais caro.
 
 ## 2. Pipeline de dados
 
@@ -1075,42 +1079,37 @@ Decision Support Systems, 62, 22–31. UCI Machine Learning Repository, CC BY 4.
 7. `requirements.txt` com versões exatas.
 8. README com os números reais de `reports/`.
 
-Ambiente:
+Ambiente (uv cria o `.venv` e o `uv.lock` sozinho):
 
 ```bash
-python -m venv .venv
+uv add pandas numpy scikit-learn joblib matplotlib "deltalake>=1.7" pyarrow tabulate fastapi uvicorn
+uv add --dev pytest ruff
 ```
 
-```bash
-source .venv/bin/activate
-```
-
-```bash
-pip install pandas numpy scikit-learn joblib matplotlib "deltalake>=1.7" pyarrow tabulate fastapi uvicorn pytest
-```
+Todo comando Python roda com `uv run`, a partir da raiz do projeto.
 
 Lakehouse (bronze → silver → gold):
 
 ```bash
-python -m src.lakehouse
+uv run python -m src.lakehouse
 ```
 
 Treino, relatórios e experimento de vazamento:
 
 ```bash
-python -m src.train --experimento-vazamento
+uv run python -m src.train --experimento-vazamento
 ```
 
 Predição por script:
 
 ```bash
-python -m src.predict --input exemplos/novo_registro.json
+uv run python -m src.predict --input exemplos/novo_registro.json
 ```
 
 API:
 
 ```bash
-uvicorn api.app:app --reload
+uv run uvicorn api.app:app --reload
 ```
 
 ```bash
@@ -1120,11 +1119,11 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
 Testes e versões:
 
 ```bash
-python -m pytest -q
+uv run pytest -q
 ```
 
 ```bash
-pip freeze > requirements.txt
+uv export --format requirements-txt --no-dev --no-hashes > requirements.txt
 ```
 
 ---
@@ -1146,6 +1145,7 @@ Cada estudante precisa saber explicar todos os itens, não só a parte que imple
 | Para que servem `stratify` e `random_state`?                    | `stratify` mantém os ~11,7% de positivos no treino e no teste; `random_state` torna tudo reprodutível.                                                                                 |
 | Por que split aleatório se os dados são temporais?              | Não há coluna de ano, então não dá para cortar por data com segurança. Fica declarado como limitação.                                                                                  |
 | Para que serve o Dummy?                                         | Linha de base sem aprendizado: ~88% de acurácia, recall 0. Mostra que acurácia engana e que o modelo aprendeu algo.                                                                    |
+| Por que escolher pela PR-AUC da validação cruzada e não pelo recall no teste? | O uso é ordenar a fila, e a PR-AUC mede a ordenação. O recall no limiar 0,5 depende de quanto cada modelo diz "sim". E escolher olhando o teste faria do teste parte do treino. |
 | Recall 1 não é fácil?                                           | É: basta ligar para todos. Por isso F1 e PR-AUC acompanham o recall.                                                                                                                   |
 | O que a PR-AUC mede e qual a linha de base?                     | A qualidade da ordenação por probabilidade em todos os limiares; a base é a proporção de positivos (~0,117).                                                                           |
 | O modelo tem sobreajuste?                                       | Comparar o recall no treino e no teste (tabela em `comparacao_teste.md`).                                                                                                              |
@@ -1187,7 +1187,7 @@ Cada estudante precisa saber explicar todos os itens, não só a parte que imple
 **Item 3.3 – Comparação (1,0)**
 
 - [ ] Tabela com os três modelos e o Dummy nas três métricas, no teste, com números reais.
-- [ ] Melhor modelo escolhido e justificado pelas métricas e pelo domínio.
+- [ ] Melhor modelo escolhido pela PR-AUC média da validação cruzada (sem olhar o teste) e justificado pelas métricas e pelo domínio.
 
 **Item 4 – Deploy (2,0)**
 
@@ -1198,6 +1198,6 @@ Cada estudante precisa saber explicar todos os itens, não só a parte que imple
 
 **Geral**
 
-- [ ] `python -m src.lakehouse`, `python -m src.train`, `python -m src.predict ...` e `python -m pytest -q` rodam do zero num ambiente novo.
+- [ ] `uv sync` seguido de `uv run python -m src.lakehouse`, `uv run python -m src.train`, `uv run python -m src.predict ...` e `uv run pytest -q` rodam do zero num ambiente novo.
 - [ ] Nenhum número no README que não tenha saído de `reports/`.
 - [ ] Fonte do dataset citada.
