@@ -15,6 +15,9 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+[tool.ruff]
+extend-exclude = ["docs"]
+
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
