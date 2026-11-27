@@ -2,5 +2,7 @@
 !.env.example
 .venv/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
 .ipynb_checkpoints/
-data/
+lakehouse/
