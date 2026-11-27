@@ -18,6 +18,9 @@ dependencies = [
 [tool.ruff]
 extend-exclude = ["docs"]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]  # raiz do projeto no sys.path, para os testes importarem src
+
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
