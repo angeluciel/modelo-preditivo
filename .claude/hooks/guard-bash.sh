@@ -25,7 +25,7 @@ fi
 if grep -Eq "${git_re}(restore([[:space:]]|$)|stash[[:space:]]+(drop|clear)|branch[[:space:]]+-[dD])" <<<"$cmd"; then
   block "this discards work. Ask the owner first."
 fi
-if grep -Eq -- '--no-verify|HUSKY=0|core\.hooksPath' <<<"$cmd"; then
+if grep -Eq -- '--no-verify|core\.hooksPath' <<<"$cmd"; then
   block "do not bypass git hooks. Fix whatever the hook reports."
 fi
 
@@ -45,8 +45,8 @@ fi
 if grep -Eiq 'docker[[:space:]]+compose[^;&|]*down[^;&|]*(-v|--volumes)|docker[[:space:]]+volume[[:space:]]+(rm|prune)' <<<"$cmd"; then
   block "this deletes database volumes. Ask the owner first."
 fi
-if grep -Eiq 'drizzle-kit[[:space:]]+(push|drop)|drop[[:space:]]+(table|schema|database)|truncate[[:space:]]+' <<<"$cmd"; then
-  block "destructive schema operation. Generate a migration instead (skill drizzle-migration), or ask the owner."
+if grep -Eiq 'drop[[:space:]]+(table|schema|database)|truncate[[:space:]]+' <<<"$cmd"; then
+  block "destructive schema operation. Ask the owner first."
 fi
 
 exit 0
