@@ -1,0 +1,50 @@
+{
+  "model_name": "HistGradientBoosting",
+  "created_at": "2026-11-27T16:14:15",
+  "python_version": "3.12.13",
+  "sklearn_version": "1.9.1",
+  "gold_table": "lakehouse/gold/contatos_campanha",
+  "gold_version": 1,
+  "target": "aderiu",
+  "input_columns": [
+    "idade",
+    "profissao",
+    "estado_civil",
+    "escolaridade",
+    "inadimplente",
+    "saldo_medio_anual",
+    "financiamento_imobiliario",
+    "emprestimo_pessoal",
+    "tipo_contato",
+    "dia_contato",
+    "mes_contato",
+    "contatos_campanha",
+    "dias_desde_contato_anterior",
+    "contatos_anteriores",
+    "resultado_campanha_anterior"
+  ],
+  "input_dtypes": {
+    "idade": "int64",
+    "profissao": "str",
+    "estado_civil": "str",
+    "escolaridade": "str",
+    "inadimplente": "str",
+    "saldo_medio_anual": "int64",
+    "financiamento_imobiliario": "str",
+    "emprestimo_pessoal": "str",
+    "tipo_contato": "str",
+    "dia_contato": "int64",
+    "mes_contato": "str",
+    "contatos_campanha": "int64",
+    "dias_desde_contato_anterior": "int64",
+    "contatos_anteriores": "int64",
+    "resultado_campanha_anterior": "str"
+  },
+  "random_state": 42,
+  "test_metrics": {
+    "Recall": 0.6370510396975425,
+    "F1": 0.4667590027700831,
+    "PR-AUC": 0.4748374051401407
+  },
+  "sha256": "b3a30d35836ded22f596938f5e1cbb9c083cd955e82e2bfdbe3f1c6f74886b0f"
+}
